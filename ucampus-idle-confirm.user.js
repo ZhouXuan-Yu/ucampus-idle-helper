@@ -1,8 +1,11 @@
 // ==UserScript==
 // @name         U校园无操作提示自动确认（简洁版）
 // @namespace    local.ucampus.helper
-// @version      1.4.1
-// @description  U 校园 AI 版网页空闲提示助手。同屏查看多个教程窗口，弹窗受阻、页面失联时可播放提醒音。
+// @version      1.4.2
+// @description  U校园AI版（U校园5.0 / Unipus）篡改猴脚本。自动确认「长时间未操作」空闲弹窗，支持双窗口挂机监控、必修学习时长读取和失联提醒。
+// @description:en A Tampermonkey userscript for Unipus UCampus AI / 5.0. Dismiss inactivity prompts, monitor multiple lesson windows, and view study time displayed by the platform.
+// @homepageURL  https://github.com/ZhouXuan-Yu/ucampus-idle-helper
+// @supportURL   https://github.com/ZhouXuan-Yu/ucampus-idle-helper/issues
 // @match        https://uai.unipus.cn/*
 // @match        https://ucontent.unipus.cn/*
 // @run-at       document-idle

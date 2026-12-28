@@ -19,7 +19,7 @@
 ## 安装和使用
 
 1. 在桌面版 Edge 或 Chrome 安装篡改猴。扩展详情出现「允许用户脚本」时，请为篡改猴开启该权限。[篡改猴官方说明](https://www.tampermonkey.net/faq.php?locale=zh-cn&q=Q209)
-2. 打开 [用户脚本](ucampus-idle-confirm.user.js)，在 GitHub 点 **Raw** 进入安装。已有旧版时，用新版更新同一条脚本。
+2. 打开 [Greasy Fork 上架页](https://greasyfork.org/zh-CN/scripts/613438)，点「安装此脚本」。也可在 GitHub 打开 [用户脚本](ucampus-idle-confirm.user.js) 后点 **Raw**。已有旧版时，用新版更新同一条脚本。
 3. 登录 U 校园 AI 版，分别打开要监控的数字教程。首次安装后刷新教程页。
 4. 在任意一个教程页的右上角点「打开监控窗」，再点「开启声音提醒」试听。把监控窗留在浏览器中。
 

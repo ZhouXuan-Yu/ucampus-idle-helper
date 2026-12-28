@@ -1,0 +1,206 @@
+<!doctype html>
+<meta charset="utf-8">
+<body>
+  <main id="fixture"></main>
+  <pre id="report"></pre>
+  <script src="../ucampus-idle-confirm.user.js"></script>
+  <script src="../ucampus-idle-confirm.user.js"></script>
+  <script>
+    const fixture = document.getElementById('fixture');
+    const report = document.getElementById('report');
+    const root = document.getElementById('uc-idle-helper').shadowRoot;
+    const toggle = root.querySelector('#confirm');
+    const movement = root.querySelector('#movement');
+    const status = root.querySelector('#result');
+    const rounds = root.querySelector('#rounds');
+    const checks = [];
+
+    function check(label, passed) {
+      checks.push({ label, passed });
+    }
+
+    function createDialog(text, buttons = '<button>确定</button>') {
+      const element = document.createElement('section');
+      element.setAttribute('role', 'dialog');
+      element.innerHTML = '<p>' + text + '</p><footer>' + buttons + '</footer>';
+      fixture.append(element);
+      return element;
+    }
+
+    check('script loaded only once', document.querySelectorAll('#uc-idle-helper').length === 1);
+    check('first movement round sent at startup', rounds.textContent === '已发送移动事件：1 轮');
+
+    let pointerEvents = 0;
+    let mouseEvents = 0;
+    document.addEventListener('pointermove', event => {
+      if (!event.isTrusted && event.pointerType === 'mouse') pointerEvents++;
+    });
+    document.addEventListener('mousemove', event => {
+      if (!event.isTrusted) mouseEvents++;
+    });
+    movement.click();
+
+    const idleText = '您长时间未操作，点击确定继续使用。';
+    const other = createDialog('确定删除这门课程吗？');
+    const ambiguous = createDialog(idleText, '<button>确定</button><button>确定</button>');
+    const disabled = createDialog(idleText, '<button disabled>确定</button>');
+    const hidden = createDialog(idleText);
+    hidden.querySelector('p').hidden = true;
+    const cloudNotice = createDialog('系统维护通知，请留意开放时间。', '<button class="ant-btn ant-btn-primary system-info-cloud-ok-button"><span>我知道了</span></button>');
+    const maskNotice = createDialog('确定删除这门课程吗？', '<button id="_mask_notice_id_9">确定</button>');
+    const genericNotice = createDialog(idleText, '<button>我知道了</button>');
+    const faded = createDialog(idleText);
+    faded.style.opacity = '0';
+    const inertDialog = createDialog(idleText);
+    inertDialog.inert = true;
+    const ariaHidden = createDialog(idleText);
+    ariaHidden.setAttribute('aria-hidden', 'true');
+    const genericConfirm = createDialog(idleText, '<button>确认</button>');
+    const conflictingLabel = createDialog(idleText, '<button aria-label="确定">删除</button>');
+    const unrelatedFooter = document.createElement('div');
+    unrelatedFooter.innerHTML = '<div role="alertdialog"><p>' + idleText + '</p></div><footer><button>确定</button></footer>';
+    fixture.append(unrelatedFooter);
+
+    let extraClicks = 0;
+    [other, ambiguous, disabled, hidden, cloudNotice, maskNotice, genericNotice, faded, inertDialog,
+      ariaHidden, genericConfirm, conflictingLabel, unrelatedFooter].forEach(dialog => {
+      dialog.addEventListener('click', () => { extraClicks++; });
+    });
+
+    const target = createDialog(idleText);
+    let targetClicks = 0;
+    target.addEventListener('click', () => {
+      targetClicks++;
+      target.remove();
+    });
+
+    setTimeout(() => {
+      check('only idle confirmation clicked', targetClicks === 1 && extraClicks === 0);
+      check('removed popup counted', status.textContent === '已处理：1 次');
+    }, 2100);
+
+    let inputClicks = 0;
+    setTimeout(() => {
+      toggle.click();
+      const inputDialog = createDialog('您长时间没有操作，是否继续使用？', '<input type="button" value="确定">');
+      inputDialog.addEventListener('click', () => {
+        inputClicks++;
+        inputDialog.hidden = true;
+      });
+    }, 2200);
+
+    setTimeout(() => {
+      check('idle popup ignored during pause', inputClicks === 0);
+      toggle.click();
+    }, 6500);
+
+    setTimeout(() => {
+      check('input button and hidden popup counted after resuming', inputClicks === 1 && status.textContent === '已处理：2 次');
+    }, 8200);
+
+    let failedClicks = 0;
+    let persistent;
+    setTimeout(() => {
+      persistent = createDialog(idleText);
+      persistent.addEventListener('click', () => {
+        failedClicks++;
+        if (failedClicks > 1) persistent.hidden = true;
+      });
+    }, 9000);
+
+    setTimeout(() => {
+      check('open popup not counted or repeatedly clicked', failedClicks === 1 && status.textContent.includes('已处理：2 次。弹窗仍在'));
+      toggle.click();
+      toggle.click();
+    }, 19000);
+
+    setTimeout(() => {
+      check('pause and resume allows one retry', failedClicks === 2 && status.textContent === '已处理：3 次');
+      persistent.hidden = false;
+    }, 21200);
+
+    setTimeout(() => {
+      check('same popup element counts on a later appearance', failedClicks === 3 && status.textContent === '已处理：4 次');
+      check('unrelated, disabled, hidden and ambiguous matches remain untouched', extraClicks === 0);
+    }, 28700);
+
+    let maskClicks = 0;
+    let plainClicks = 0;
+    let plainDialog;
+    setTimeout(() => {
+      plainDialog = createDialog(idleText);
+      plainDialog.addEventListener('click', () => { plainClicks++; });
+      const maskDialog = document.createElement('div');
+      maskDialog.setAttribute('aria-modal', 'true');
+      maskDialog.innerHTML = '<p>由于你长时间未操作，请点击确认继续使用。</p><button id="_mask_notice_id_10" aria-label="确认"></button>';
+      maskDialog.addEventListener('click', () => {
+        maskClicks++;
+        maskDialog.remove();
+      });
+      fixture.append(maskDialog);
+    }, 33800);
+
+    setTimeout(() => {
+      check('site-specific mask is confirmed first with the correct idle message', maskClicks === 1 && plainClicks === 0 && status.textContent === '已处理：5 次');
+      plainDialog.remove();
+    }, 36200);
+
+    let cloudClicks = 0;
+    setTimeout(() => {
+      const cloudDialog = createDialog('您已长时间未进行操作，请点击后继续学习。', '<button class="ant-btn ant-btn-primary system-info-cloud-ok-button"><span>我知道了</span></button>');
+      cloudDialog.addEventListener('click', () => {
+        cloudClicks++;
+        cloudDialog.remove();
+      });
+    }, 40200);
+
+    setTimeout(() => {
+      check('AI cloud acknowledgement requires idle text within its own modal', cloudClicks === 1 && status.textContent === '已处理：6 次');
+      check('known selectors leave ordinary notices and separate controls alone', extraClicks === 0);
+    }, 42600);
+
+    setTimeout(() => {
+      check('movement toggle is independent and suppresses the interval', pointerEvents === 0 && mouseEvents === 0);
+      movement.click();
+      check('re-enable sends one pointer and mouse event to the document', pointerEvents === 1 && mouseEvents === 1);
+    }, 46000);
+
+    let deepClicks = 0;
+    setTimeout(() => {
+      const wrappers = '<div>'.repeat(8) + '<button>确定</button>' + '</div>'.repeat(8);
+      const deepDialog = createDialog(idleText, wrappers);
+      deepDialog.addEventListener('click', () => {
+        deepClicks++;
+        deepDialog.remove();
+      });
+    }, 48500);
+
+    setTimeout(() => {
+      check('semantic modal scope finds buttons behind deeply nested wrappers', deepClicks === 1 && status.textContent === '已处理：7 次');
+    }, 50600);
+
+    let unhiddenClicks = 0;
+    setTimeout(() => {
+      const delayed = createDialog(idleText);
+      delayed.setAttribute('aria-hidden', 'true');
+      delayed.addEventListener('click', () => {
+        unhiddenClicks++;
+        delayed.remove();
+      });
+      setTimeout(() => {
+        check('ARIA-hidden modal is not confirmed before becoming visible', unhiddenClicks === 0);
+        delayed.setAttribute('aria-hidden', 'false');
+      }, 1100);
+    }, 55200);
+
+    setTimeout(() => {
+      check('ARIA visibility changes trigger confirmation when the modal opens', unhiddenClicks === 1 && status.textContent === '已处理：8 次');
+      check('hidden portal variants and unrelated confirmation labels are untouched', extraClicks === 0);
+    }, 59300);
+
+    setTimeout(() => {
+      check('next interval sends both events and updates the count', pointerEvents === 2 && mouseEvents === 2 && rounds.textContent === '已发送移动事件：3 轮');
+      report.textContent = JSON.stringify(checks);
+    }, 91500);
+  </script>
+</body>

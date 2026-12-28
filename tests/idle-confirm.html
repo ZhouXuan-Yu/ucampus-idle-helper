@@ -46,7 +46,8 @@
     const disabled = createDialog(idleText, '<button disabled>确定</button>');
     const hidden = createDialog(idleText);
     hidden.querySelector('p').hidden = true;
-    const cloudNotice = createDialog('系统维护通知，请留意开放时间。', '<button class="ant-btn ant-btn-primary system-info-cloud-ok-button"><span>我知道了</span></button>');
+    const cloudNotice = createDialog('本单元学习时间：无限制 是否必修：必修', '<button class="ant-btn ant-btn-primary system-info-cloud-ok-button"><span>我知道了</span></button>');
+    cloudNotice.className = 'ant-modal ant-modal-confirm ant-modal-confirm-info system-info-cloud-modal system-info-inline-style';
     const maskNotice = createDialog('确定删除这门课程吗？', '<button id="_mask_notice_id_9">确定</button>');
     const genericNotice = createDialog(idleText, '<button>我知道了</button>');
     const faded = createDialog(idleText);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         U校园无操作提示自动确认（简洁版）
 // @namespace    local.ucampus.helper
-// @version      1.4.0
+// @version      1.4.1
 // @description  U 校园 AI 版网页空闲提示助手。同屏查看多个教程窗口，弹窗受阻、页面失联时可播放提醒音。
 // @match        https://uai.unipus.cn/*
 // @match        https://ucontent.unipus.cn/*
@@ -302,6 +302,17 @@
     const durationLabel = /^(?:(?:本)?(?:教材|教程|课程)|有效|累计|已记录)?学习时长$/;
     const durationValue = /^(?:\d{1,4}:\d{2}(?::\d{2})?|(?:\d+(?:\.\d+)?(?:小时|分钟|秒|分|h|min|s))+)$/i;
     const matches = new Set();
+
+    // U 校园 5.0 学习记录的汇总卡和明细表都使用「必修学习时长」。
+    // 按汇总卡的标题、数值结构读取，避开表头和每个单元的明细。
+    for (const label of document.querySelectorAll('[class*="courses-studyrecord_courseRecordProgressName__"]')) {
+      const value = label.nextElementSibling;
+      if (normalize(label.innerText) !== '必修学习时长' || !isVisible(label) ||
+        !value?.matches('[class*="courses-studyrecord_courseRecordProgressTotal__"]') || !isVisible(value)) continue;
+      const time = normalize(value.innerText);
+      if (durationValue.test(time)) matches.add(time);
+    }
+    if (matches.size) return matches.size === 1 ? matches.values().next().value : null;
 
     for (const element of document.querySelectorAll('dt,th,p,span,.ant-statistic-title,.ant-descriptions-item-label')) {
       const text = normalize(element.textContent);

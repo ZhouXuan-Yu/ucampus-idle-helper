@@ -25,11 +25,14 @@ const server = createServer((request, response) => {
   }
   const isReading = url.searchParams.get('courseResourceId') === '1';
   const label = isReading ? '读写教程' : '视听说教程';
-  const details = isReading ? '<dt>教程学习时长</dt><dd>1 小时 25 分钟</dd>' :
-    '<dt>要求学习时长</dt><dd>60分钟</dd><dt hidden>学习时长</dt><dd hidden>29分钟</dd>';
+  const details = isReading ? [
+    '<div><div class="courses-studyrecord_courseRecordProgressName__demo"><span>必修学习时长</span></div>',
+    '<div class="courses-studyrecord_courseRecordProgressTotal__demo">01:25:00</div></div>',
+    '<table><thead><tr><th><div>必修学习时长</div></th></tr></thead><tbody><tr><td>00:45:00</td></tr></tbody></table>',
+  ].join('') : '<dl><dt>要求学习时长</dt><dd>60分钟</dd><dt hidden>学习时长</dt><dd hidden>29分钟</dd></dl>';
   response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   response.end('<!doctype html><meta charset="utf-8"><title>' + label +
-    '</title><main><h1>' + label + '</h1><dl>' + details + '</dl></main><script src="/helper.js"></script>');
+    '</title><main><h1>' + label + '</h1>' + details + '</main><script src="/helper.js"></script>');
 });
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
@@ -112,7 +115,7 @@ try {
   const monitor = await attach(target.targetId);
   const cardText = "(name) => [...document.querySelectorAll('article')].find(card => card.querySelector('h2')?.textContent === name)?.innerText";
   await until(() => evaluate(monitor, "document.querySelectorAll('article').length === 2"), 'Dashboard did not show both tabs');
-  assert.match(await evaluate(monitor, "(" + cardText + ")('读写教程')"), /运行中[\s\S]+挂机时间[\s\S]+本地正常运行[\s\S]+1小时25分钟/);
+  assert.match(await evaluate(monitor, "(" + cardText + ")('读写教程')"), /运行中[\s\S]+挂机时间[\s\S]+本地正常运行[\s\S]+01:25:00/);
   assert.match(await evaluate(monitor, "(" + cardText + ")('视听说教程')"), /当前页未显示/);
   await evaluate(monitor, "document.querySelector('#sound').click()", true);
   await until(() => evaluate(monitor, "document.querySelector('#sound').textContent === '关闭声音提醒'"), 'Audio did not arm');
